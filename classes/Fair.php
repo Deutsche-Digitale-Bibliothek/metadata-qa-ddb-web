@@ -257,11 +257,7 @@ class Fair extends BaseTab {
       ]
     ];
     $smarty->assign('categories', $categories);
-    $this->log->debug('Q-1.1 frequency: score: ' . json_encode($frequency['Q-1.1:score']));
-    $this->log->debug('Q-1.1 frequency: status: ' . json_encode($frequency['Q-1.1:status']));
     $values = $this->createCriteria($frequency, $categories);
-    $this->log->debug('## values: ' . json_encode(array_keys($values)));
-    $this->log->debug('## values: ' . json_encode($values));
     $smarty->assign('values', $values);
     $smarty->assign('categoryCount', $this->calculateCategoryCount($categories, $values));
 

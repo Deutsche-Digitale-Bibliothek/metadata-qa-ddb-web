@@ -75,7 +75,7 @@ Class Criterium {
       $count = $this->distribution[$color];
       $tooltip = sprintf("%.4f%%, %d records", $count * 100 / $total, $count);
       if ($this->debug)
-        $this->log->debug("tooltip: $tooltip, total: $total, count: $count");
+        $this->log->debug(sprintf('[%d] tooltip: %s, total: %s, count: %s', __LINE__, $tooltip, $total, $count));
       return $tooltip;
     }
     return "";
@@ -84,7 +84,7 @@ Class Criterium {
   public function percent($color, $total) {
     if ($this->has($color)) {
       if ($this->debug)
-        $this->log->debug($this->id . ") distribution[$color]: " . $this->distribution[$color], ['id' => $this->id]);
+        $this->log->debug(sprintf('[%d] %s) distribution[%s]: %s', __LINE__, $this->id, $color, $this->distribution[$color]), ['id' => $this->id]);
       return sprintf("%.0f%%", $this->distribution[$color] * 100 / $total);
     }
     return "";
