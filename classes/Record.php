@@ -4,10 +4,6 @@ include_once 'classes/IssuesDB.php';
 
 class Record extends BaseTab {
 
-  public function __construct() {
-    parent::__construct();
-  }
-
   public function prepareData(Smarty &$smarty) {
     parent::prepareData($smarty);
 

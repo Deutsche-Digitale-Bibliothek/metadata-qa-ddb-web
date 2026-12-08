@@ -1,7 +1,7 @@
 <?php
 
 include_once 'Criterium.php';
-require_once 'libs/dompdf/autoload.inc.php';
+# require_once 'libs/dompdf/autoload.inc.php';
 
 use Dompdf\Dompdf;
 
@@ -257,11 +257,11 @@ class Fair extends BaseTab {
       ]
     ];
     $smarty->assign('categories', $categories);
-    $this->log->warning('Q-1.1 frequency: score: ' . json_encode($frequency['Q-1.1:score']));
-    $this->log->warning('Q-1.1 frequency: status: ' . json_encode($frequency['Q-1.1:status']));
+    $this->log->debug('Q-1.1 frequency: score: ' . json_encode($frequency['Q-1.1:score']));
+    $this->log->debug('Q-1.1 frequency: status: ' . json_encode($frequency['Q-1.1:status']));
     $values = $this->createCriteria($frequency, $categories);
-    $this->log->warning('## values: ' . json_encode(array_keys($values)));
-    $this->log->warning('## values: ' . json_encode($values));
+    $this->log->debug('## values: ' . json_encode(array_keys($values)));
+    $this->log->debug('## values: ' . json_encode($values));
     $smarty->assign('values', $values);
     $smarty->assign('categoryCount', $this->calculateCategoryCount($categories, $values));
 
@@ -300,7 +300,7 @@ class Fair extends BaseTab {
         }
         list($label, $color) = $this->getLabel($total, $definition['ranges']);
       }
-      $this->log->warning($category . ': ' . $total . ' - ' . $label);
+      $this->log->debug($category . ': ' . $total . ' - ' . $label);
       $fair[$category] = [
         'total' => $total,
         'label' => $label,

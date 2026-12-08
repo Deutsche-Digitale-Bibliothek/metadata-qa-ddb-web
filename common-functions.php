@@ -36,6 +36,7 @@ function createSmarty($templateDir) {
   // standard PHP function
   $smarty->registerPlugin("modifier", "str_replace", "str_replace");
   $smarty->registerPlugin("modifier", "number_format", "number_format");
+  $smarty->registerPlugin("urlencode", "urlencode", "urlencode");
   $smarty->registerPlugin("block", "t", "translate");
   return $smarty;
 }

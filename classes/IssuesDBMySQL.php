@@ -14,7 +14,7 @@ class IssuesDBMySQL {
   public function getIssuesCount($field, $value, $op = 'eq', $schema = '', $provider_id = '', $set_id = '', $file = '') {
     $this->values = [];
     $where = $this->getWhere($schema, $provider_id, $set_id, $file, FALSE, 'i.');
-    // $this->log->warning('getIssuesCount() -- WHERE: ' . $where . ' values: ' . json_encode(['field' => $field, 'value' => $value, 'op' => $op, 'schema' => $schema, 'provider_id' => $provider_id, 'set_id' => $set_id, 'file' => $file]));
+    // $this->log->debug('getIssuesCount() -- WHERE: ' . $where . ' values: ' . json_encode(['field' => $field, 'value' => $value, 'op' => $op, 'schema' => $schema, 'provider_id' => $provider_id, 'set_id' => $set_id, 'file' => $file]));
     $_op = $op == 'eq' ? '=' : ($op == 'lt' ? '<' : '>');
     if ($where == '') {
       $sql = 'SELECT COUNT(*) AS count
@@ -29,15 +29,15 @@ class IssuesDBMySQL {
       else
         $sql .= ' WHERE ' . $where;
     }
-    // $this->log->warning('getIssuesCount: ' . cleanSql($sql));
+    // $this->log->debug('getIssuesCount: ' . cleanSql($sql));
     $stmt = $this->db->prepare($sql);
     if ($field != '')
       $this->bindValue($stmt, ':value', $value, preg_match('/:score$/', $field) ? PDO::PARAM_INT : PDO::PARAM_STR);
     if ($where != '')
       $this->bindValues($schema, $provider_id, $set_id, $file, $stmt);
 
-    // $this->log->warning('getIssuesCount: ' . var_export($this->db->errorInfo(), TRUE));
-    // $this->log->warning('getIssuesCount: ' . cleanSql($this->getSQL($stmt)));
+    // $this->log->debug('getIssuesCount: ' . var_export($this->db->errorInfo(), TRUE));
+    // $this->log->debug('getIssuesCount: ' . cleanSql($this->getSQL($stmt)));
     $stmt->execute();
     return $stmt;
   }
@@ -69,7 +69,7 @@ class IssuesDBMySQL {
        LIMIT :limit
        OFFSET :offset';
     }
-    // $this->log->warning(cleanSql($sql));
+    // $this->log->debug(cleanSql($sql));
     $stmt = $this->db->prepare($sql);
     if ($field != '') {
       $value_type = preg_match('/:score$/', $field) ? PDO::PARAM_INT : PDO::PARAM_STR;
@@ -79,8 +79,8 @@ class IssuesDBMySQL {
       $this->bindValues($schema, $provider_id, $set_id, $file, $stmt);
     $this->bindValue($stmt, ':offset', $offset, PDO::PARAM_INT);
     $this->bindValue($stmt, ':limit', $limit, PDO::PARAM_INT);
-    // $this->log->warning('getIssues: ' . cleanSql($this->getSQL($stmt)));
-    // $this->log->warning('getIssues: ' . json_encode(['field' => $field, 'value' => $value]));
+    // $this->log->debug('getIssues: ' . cleanSql($this->getSQL($stmt)));
+    // $this->log->debug('getIssues: ' . json_encode(['field' => $field, 'value' => $value]));
 
     $stmt->execute();
     return $stmt;
@@ -106,9 +106,9 @@ class IssuesDBMySQL {
       $stmt = $this->db->prepare('SELECT * FROM issue WHERE recordId = :value');
     }
     $this->bindValue($stmt, ':value', $id, PDO::PARAM_STR);
-    // $this->log->warning('getIssuesByFileAndRecordId');
-    // $this->log->warning(cleanSql($this->getSQL($stmt)));
-    // $this->log->warning(json_encode(['$file' => $file, 'id' => $id]));
+    // $this->log->debug('getIssuesByFileAndRecordId');
+    // $this->log->debug(cleanSql($this->getSQL($stmt)));
+    // $this->log->debug(json_encode(['$file' => $file, 'id' => $id]));
 
     $stmt->execute();
     return $stmt;
@@ -145,7 +145,7 @@ class IssuesDBMySQL {
        FROM frequency ' . $where . ' 
        ORDER BY field');
     $this->bindValues($schema, $provider_id, $set_id, '', $stmt);
-    $this->log->warning(cleanSql($this->getSQL($stmt)));
+    $this->log->debug(cleanSql($this->getSQL($stmt)));
 
     $stmt->execute();
     return $stmt;
@@ -175,7 +175,7 @@ class IssuesDBMySQL {
   }
 
   public function getRecord($id) {
-    $this->log->warning('get record');
+    $this->log->debug('get record');
     $this->values = [];
     $stmt = $this->db->prepare('SELECT xml FROM record WHERE id = :value');
     $this->bindValue($stmt, ':value', $id, PDO::PARAM_STR);
@@ -199,7 +199,7 @@ class IssuesDBMySQL {
         . ' GROUP BY metadata_schema ORDER BY metadata_schema');
     }
     $this->bindValues($schema, $provider_id, $set_id, $file, $stmt);
-    // $this->log->warning(cleanSql($this->getSQL($stmt)));
+    // $this->log->debug(cleanSql($this->getSQL($stmt)));
 
     $stmt->execute();
     return $stmt;
@@ -221,7 +221,7 @@ class IssuesDBMySQL {
         . ' GROUP BY provider_id, provider_name');
     }
     $this->bindValues($schema, $provider_id, $set_id, $file, $stmt);
-    // $this->log->warning(cleanSql($this->getSQL($stmt)));
+    // $this->log->debug(cleanSql($this->getSQL($stmt)));
 
     $stmt->execute();
     return $stmt;
@@ -284,7 +284,7 @@ class IssuesDBMySQL {
       LEFT JOIN file AS f ON (i.filename = f.file) '
       . $where . ' GROUP BY i.metadata_schema');
     $this->bindValues($schema, $provider_id, $set_id, $file, $stmt);
-    // $this->log->warning('countRecordsBySchema: ' . cleanSql($this->getSQL($stmt)));
+    // $this->log->debug('countRecordsBySchema: ' . cleanSql($this->getSQL($stmt)));
 
     $stmt->execute();
     return $stmt;
@@ -305,7 +305,7 @@ class IssuesDBMySQL {
       LEFT JOIN file AS f ON (i.filename = f.file) '
       . $where . ' GROUP BY provider_name, provider_id');
     $this->bindValues($schema, $provider_id, $set_id, $file, $stmt);
-    // $this->log->warning('countRecordsByProvider: ' . cleanSql($this->getSQL($stmt)));
+    // $this->log->debug('countRecordsByProvider: ' . cleanSql($this->getSQL($stmt)));
 
     $stmt->execute();
     return $stmt;
@@ -339,16 +339,16 @@ class IssuesDBMySQL {
   }
 
   public function fetchValue(PDOStatement $result, $key) {
-    // $this->log->warning('rowCount: ' . $result->rowCount());
+    // $this->log->debug('rowCount: ' . $result->rowCount());
     if ($result->rowCount() > 0) {
       $row = $result->fetch(PDO::FETCH_ASSOC);
       /*
       if (!is_array($row)) {
-        $this->log->warning('SQL: ' . $this->getSQL($result));
-        $this->log->warning('ERROR key: ' . $key);
-        $this->log->warning('ERROR gettype($row): ' . gettype($row));
-        $this->log->warning('ERROR gettype($row): ' . gettype($row));
-        $this->log->warning(json_encode(debug_backtrace()));
+        $this->log->debug('SQL: ' . $this->getSQL($result));
+        $this->log->debug('ERROR key: ' . $key);
+        $this->log->debug('ERROR gettype($row): ' . gettype($row));
+        $this->log->debug('ERROR gettype($row): ' . gettype($row));
+        $this->log->debug(json_encode(debug_backtrace()));
       }
       */
       try {
@@ -377,7 +377,7 @@ class IssuesDBMySQL {
     $items = [];
     while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
       if ($debug)
-        $this->log->warning('row: ' . json_encode($row));
+        $this->log->debug('row: ' . json_encode($row));
       $items[$row[$key]] = $row;
     }
     return $items;
@@ -434,19 +434,19 @@ class IssuesDBMySQL {
   private function bindValues($schema, $provider_id, $set_id, $file, &$stmt): void {
     if ($schema != '' || $provider_id != '' || $set_id != '' || $file != '') {
       if ($schema != '') {
-        // $this->log->warning(':metadata_schema = ' . $schema);
+        // $this->log->debug(':metadata_schema = ' . $schema);
         $this->bindValue($stmt, ':metadata_schema', $schema, PDO::PARAM_STR);
       }
       if ($provider_id != '') {
-        // $this->log->warning(':provider_id = ' . $provider_id);
+        // $this->log->debug(':provider_id = ' . $provider_id);
         $this->bindValue($stmt, ':provider_id', $provider_id, PDO::PARAM_STR);
       }
       if ($set_id != '') {
-        // $this->log->warning(':set_id = ' . $set_id);
+        // $this->log->debug(':set_id = ' . $set_id);
         $this->bindValue($stmt, ':set_id', $set_id, PDO::PARAM_STR);
       }
       if ($file != '') {
-        // $this->log->warning(':set_id = ' . $set_id);
+        // $this->log->debug(':set_id = ' . $set_id);
         $this->bindValue($stmt, ':file', $file, PDO::PARAM_STR);
       }
     }
@@ -467,7 +467,7 @@ class IssuesDBMySQL {
     if (isset($this->values) && is_array($this->values))
       $r = str_replace(array_keys($this->values), array_values($this->values), $r);
     $r = preg_replace('/\s+/', ' ', $r);
-    $this->log->warning($r);
+    $this->log->debug($r);
     return $r;
   }
 }

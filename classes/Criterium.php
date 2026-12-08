@@ -7,11 +7,14 @@ Class Criterium {
   private $definition;
   private $status;
   private $score;
+  // blocked, orange, green
   private $distribution = [];
   private $mean;
   private $isBlocker = false;
   private $isBlocked = false;
   private $log;
+  private $debug = false;
+  private $labelSource = 'status';
 
   /**
    * @param $status
@@ -26,6 +29,7 @@ Class Criterium {
     $this->score = $score;
   
     $this->log = $configuration->createLogger(get_class($this));
+    $this->debug = $this->id == 'Q-2.2';
   
     $this->calculateIsBlocker();
     $this->calculateStatus();
@@ -70,8 +74,8 @@ Class Criterium {
       // TODO: count is wrong here!
       $count = $this->distribution[$color];
       $tooltip = sprintf("%.4f%%, %d records", $count * 100 / $total, $count);
-      if ($this->id == 'Q-1.1')
-        $this->log->warning("tooltip: $tooltip, total: $total, count: $count");
+      if ($this->debug)
+        $this->log->debug("tooltip: $tooltip, total: $total, count: $count");
       return $tooltip;
     }
     return "";
@@ -79,8 +83,8 @@ Class Criterium {
 
   public function percent($color, $total) {
     if ($this->has($color)) {
-      if ($this->id == 'Q-1.1')
-        $this->log->warning($this->id . ") distribution[$color]: " . $this->distribution[$color], ['id' => $this->id]);
+      if ($this->debug)
+        $this->log->debug($this->id . ") distribution[$color]: " . $this->distribution[$color], ['id' => $this->id]);
       return sprintf("%.0f%%", $this->distribution[$color] * 100 / $total);
     }
     return "";
@@ -112,28 +116,25 @@ Class Criterium {
   }
 
   private function calculateScore() {
-    $count = 0;
-    $total = 0;
-    $debug = $this->id == 'Q-1.1';
-    if ($debug)
-      $this->log->warning(__LINE__ . " distribution BEFORE: ", [$this->distribution]);
-
-    foreach ($this->score as $record) {
-      $count += $record['frequency'];
-      // $total += $record['frequency'];
-      if (!is_null($record['value']) && $record['value'] != 'NA') {        
-        $total += ($record['frequency'] * $record['value']);
-        list($label, $color) = $this->getLabel((float)$record['value']);
-        if ($color != '') {
-          if (!isset($this->distribution[$color]))
-            $this->distribution[$color] = 0;
-          $this->distribution[$color] += $record['frequency'];
-        }
-      }
+    if ($this->debug) {
+      $this->log->debug(sprintf('[%d] distribution BEFORE: ', __LINE__), [$this->distribution]);
+      $this->log->debug(sprintf('[%d] score BEFORE: ', __LINE__), [$this->score]);
+      $this->log->debug(sprintf('[%d] status BEFORE: ', __LINE__), [$this->status]);
     }
-    if ($debug) {
-      $this->log->warning(__LINE__ . " total: $total, count: $count");
-      $this->log->warning(__LINE__ . " distribution IN BETWEEN: ", [$this->distribution]);
+
+    switch ($this->labelSource) {
+      case 'score':
+        list($count, $total) = $this->getLabelsFromScore();
+      case 'status':
+      default:
+        list($count, $total) = $this->getLabelsFromStatus();
+    }
+    $this->checkGreen($count);
+
+
+    if ($this->debug) {
+      $this->log->debug(sprintf('[%d] total: %d, count: %d', __LINE__, $total, $count));
+      $this->log->debug(sprintf('[%d] distribution IN BETWEEN: ', __LINE__), [$this->distribution]);
     }
 
     if ($this->isBlocked() && isset($this->distribution['orange'])) {
@@ -142,10 +143,62 @@ Class Criterium {
         unset($this->distribution['orange']);
       }
     }
-    if ($debug)
-      $this->log->warning(__LINE__ . " distribution AFTER: ", [$this->distribution]);
+    if ($this->debug)
+      $this->log->debug(sprintf('[%d] distribution AFTER:', __LINE__), [$this->distribution]);
 
     $this->mean = ($count > 0) ? sprintf("%.2f", ($total / $count)) : '&mdash;';
+  }
+
+  private function getLabelsFromScore(): array {
+    $count = 0;
+    $total = 0;
+    foreach ($this->score as $record) {
+      $count += $record['frequency'];
+      // $total += $record['frequency'];
+      if (!is_null($record['value']) && $record['value'] != 'NA') {
+        $total += ($record['frequency'] * $record['value']);
+        list($label, $color) = $this->getLabelFromScore((float)$record['value']);
+        if ($color != '') {
+          if (!isset($this->distribution[$color]))
+            $this->distribution[$color] = 0;
+          $this->distribution[$color] += $record['frequency'];
+        }
+      }
+    }
+    return [$count, $total];
+  }
+
+  private function getLabelsFromStatus(): array {
+    $count = 0;
+    $total = 0;
+    foreach ($this->status as $record) {
+      $count += $record['frequency'];
+      // $total += $record['frequency'];
+      if (!is_null($record['value']) && $record['value'] != 'NA') {
+        $total += ($record['frequency'] * $record['value']);
+      }
+      list($label, $color) = $this->getLabelFromStatus($record['value']);
+      if ($color != '') {
+        if (!isset($this->distribution[$color]))
+          $this->distribution[$color] = 0;
+        $this->distribution[$color] += $record['frequency'];
+      }
+    }
+    return [$count, $total];
+  }
+
+  private function checkGreen($count) {
+    $hasGreen = false;
+    $noGreen = 0;
+    foreach ($this->distribution as $key => $value) {
+      if ($key == 'green')
+        $hasGreen = true;
+      else
+        $noGreen += $value;
+    }
+    if (!$hasGreen) {
+      $this->distribution['green'] = $count - $noGreen;
+    }
   }
 
   public function getId() {
@@ -177,7 +230,9 @@ Class Criterium {
     return '?' . http_build_query($params);
   }
 
-  private function getLabel($score) {
+  private function getLabelFromScore($score) {
+    if ($this->debug)
+      $this->log->debug(sprintf('[%d] getLabel: %s', __LINE__, $score));
     $label = '';
     $color = '';
     if ($score < 0) {
@@ -188,6 +243,27 @@ Class Criterium {
     } else if ($score > 0) {
       $label = 'Good'; $color = 'green';
     }
+    if ($this->debug)
+      $this->log->debug(sprintf('[%d] color: %s', __LINE__, $color));
+
+    return [$label, $color];
+  }
+
+  private function getLabelFromStatus($score) {
+    if ($this->debug)
+      $this->log->debug(sprintf('[%d] getLabelFromStatus: %s', __LINE__, $score));
+    $label = '';
+    $color = '';
+    if ($score == 0) {
+      $label = 'To be improved'; $color = 'orange';
+    } else if ($score == 'NA') {
+      $label = 'Acceptable';     $color = 'white';
+    } else if ($score > 0) {
+      $label = 'Good';           $color = 'green';
+    }
+    if ($this->debug)
+      $this->log->debug(sprintf('[%d] color: %s', __LINE__, $color));
+
     return [$label, $color];
   }
 

@@ -26,9 +26,9 @@ class Configuration {
   private function __construct(array $configuration) {
     $this->configuration = $this->injectEnvironmentalVariables($configuration);
 
-    $this->logFile = $this->readValue('logFile', 'logs/metadata-qa-ddb.log');
-    $this->logHandler = $this->readValue('logHandler', 'error_log');
-    $this->logLevel = Logger::toMonologLevel($this->readValue('logLevel', 'WARNING'));
+    $this->logFile = $this->readValue('LOG_FILE', 'logs/metadata-qa-ddb.log');
+    $this->logHandler = $this->readValue('LOG_HANDLER', 'error_log');
+    $this->logLevel = Logger::toMonologLevel($this->readValue('LOG_LEVEL', 'WARNING'));
   }
 
    /**

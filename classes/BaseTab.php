@@ -45,7 +45,6 @@ abstract class BaseTab implements Tab {
     } else {
       $this->db = new IssuesDB($this->outputDir);
     }
-    $this->log->warning("hello world");
   }
 
   public function prepareData(Smarty &$smarty) {
